@@ -5,15 +5,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip foggywatcher-forge-1.12.2.zip
+      - run: unzip foggywatcher-rfg.zip
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 8
+          java-version: |
+            8
+            17
       - uses: gradle/actions/setup-gradle@v3
         with:
-          gradle-version: 4.9
-      - run: gradle setupCiWorkspace build
+          gradle-version: 8.1.1
+      - run: gradle build --no-daemon
         working-directory: foggywatcher
       - uses: actions/upload-artifact@v4
         with:
