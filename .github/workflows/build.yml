@@ -6,16 +6,71 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: unzip foggywatcher-rfg.zip
-      - run: sed -i "s/1.3.16/1.4.1/" foggywatcher/build.gradle
+      - name: Tulis ulang file build
+        working-directory: foggywatcher
+        run: |
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  maven {
+                      name 'GTNH Maven'
+                      url 'https://nexus.gtnewhorizons.com/repository/public/'
+                  }
+                  gradlePluginPortal()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = 'foggywatcher'
+          EOF
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'java'
+              id 'java-library'
+              id 'com.gtnewhorizons.retrofuturagradle' version '2.0.2'
+          }
+          version = '1.0'
+          group = 'com.example.foggywatcher'
+          base {
+              archivesName = 'foggywatcher'
+          }
+          java {
+              toolchain {
+                  languageVersion.set(JavaLanguageVersion.of(8))
+              }
+          }
+          tasks.withType(JavaCompile).configureEach {
+              options.encoding = 'UTF-8'
+          }
+          minecraft {
+              mcVersion = '1.12.2'
+              mcpMappingChannel = 'stable'
+              mcpMappingVersion = '39'
+              username = 'Developer'
+              useDependencyAccessTransformers = true
+          }
+          repositories {
+              mavenLocal()
+          }
+          processResources {
+              inputs.property 'version', project.version
+              inputs.property 'mcversion', project.minecraft.version
+              filesMatching(['mcmod.info', 'pack.mcmeta']) { fcd ->
+                  fcd.expand(
+                      'version': project.version,
+                      'mcversion': project.minecraft.version
+                  )
+              }
+          }
+          EOF
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: |
             8
             21
-      - uses: gradle/actions/setup-gradle@v3
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.10.1
+          gradle-version: 9.3.1
       - run: gradle build --no-daemon
         working-directory: foggywatcher
       - uses: actions/upload-artifact@v4
